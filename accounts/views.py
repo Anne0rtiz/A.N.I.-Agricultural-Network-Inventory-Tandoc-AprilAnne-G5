@@ -2,13 +2,14 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .decorators import role_required
 from .forms import LoginForm, ProfileForm, RegistrationForm
-from .models import User
+from .models import StoredFile, User
 from django.db.models import Sum
 from machinery.models import Machine, Reservation
 from proxylog.models import CropDeposit
@@ -141,3 +142,15 @@ def profile_edit(request):
     else:
         form = ProfileForm(instance=request.user)
     return render(request, "accounts/profile_edit.html", {"form": form})
+
+
+@login_required
+def media_file(request, path):
+    """Serve an uploaded file (profile photo) stored in the database by DatabaseStorage."""
+    stored = StoredFile.objects.filter(name=path).first()
+    if stored is None:
+        raise Http404("File not found")
+    response = HttpResponse(bytes(stored.content), content_type=stored.content_type)
+    response["Content-Length"] = stored.size
+    response["Cache-Control"] = "private, max-age=86400"
+    return response

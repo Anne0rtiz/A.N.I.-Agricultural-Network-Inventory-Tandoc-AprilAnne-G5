@@ -83,3 +83,23 @@ class User(AbstractUser):
         if self.role == self.Role.FARMER and not self.farmer_code:
             self.farmer_code = f"ANI-{self.pk:05d}"
             super().save(update_fields=["farmer_code"])
+
+
+class StoredFile(models.Model):
+    """Bytes of an uploaded file (e.g. a profile photo), kept in PostgreSQL.
+
+    Free hosting plans give the web service a disk that is wiped on every redeploy and
+    restart, so uploads are stored in the database instead (see accounts/storage.py).
+    """
+
+    name = models.CharField(max_length=255, unique=True)
+    content = models.BinaryField()
+    content_type = models.CharField(max_length=100, default="application/octet-stream")
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.name
